@@ -1,7 +1,5 @@
-import type { KeyboardEvent } from 'react';
-
 export function handleTabListKeyDown<T extends string>(
-  event: KeyboardEvent<HTMLElement>,
+  event: KeyboardEvent,
   items: readonly T[],
   current: T,
   onSelect: (next: T) => void,

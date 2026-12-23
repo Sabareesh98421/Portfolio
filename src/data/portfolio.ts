@@ -494,7 +494,7 @@ export const PROJECTS: ProjectCaseStudy[] = [
         {
           id: 'postgres-redis',
           label: 'Data & Cache',
-          sublabel: 'PostgreSQL · Prisma 7 · Redis',
+          sublabel: 'PostgreSQL · Redis',
           role: 'State Persistence',
           detail:
             'Stores durable run records and event sequences in PostgreSQL via Prisma 7, paired with Redis and Valkey for fast transient coordination.',

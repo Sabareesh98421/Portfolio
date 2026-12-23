@@ -91,6 +91,7 @@
 
 .editorial-link:hover::after,
 .editorial-link:focus-visible::after,
+.editorial-link[aria-current="page"]::after,
 .editorial-link[aria-current="location"]::after {
   transform: scaleX(1);
   transform-origin: left center;
