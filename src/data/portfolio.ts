@@ -138,7 +138,7 @@ export const PROFILE = {
   supportingStatement:
     'I enjoy understanding complex problems, questioning architectural decisions and building reliable software systems.',
   introduction:
-    'I build AI applications and full-stack systems in TypeScript and Rust. My interests span multi-model AI orchestration, application architecture, backend engineering and software reliability.',
+    'My work sits between full-stack engineering and software reliability, with hands-on exploration in Rust, AI orchestration, and systems design.',
   philosophyLead:
     'Software fails most often at its boundaries — between models and reviewers, between UI state and persistence, between concurrent workers and the caller expecting predictable order.',
   philosophyBody:

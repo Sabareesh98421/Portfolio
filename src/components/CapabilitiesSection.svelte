@@ -73,8 +73,8 @@
       </div>
 
       <p class="max-w-sm text-sm leading-[1.6] text-graphite">
-        A focused shortlist of core tools across {employmentRoleCount} employment roles and
-        AI-assisted projects. Overlapping tools are omitted.
+        Core tools grouped by how they were used across {employmentRoleCount} employment roles and
+        hands-on projects — separating production work from exploratory prototypes.
       </p>
     </div>
 
@@ -159,8 +159,8 @@
             Classification &amp; Count Rules
           </h3>
           <p class="mt-2 text-sm leading-[1.65] text-graphite">
-            Counts reflect usage across roles and AI-assisted projects—not exhaustive documentation
-            mastery. Redundant tools and overlapping wrappers are omitted here.
+            Production labels reflect paid engineering and QA roles. Project and prototype entries
+            reflect hands-on exploration and architecture work. Overlapping wrappers are omitted.
           </p>
 
           <dl class="mt-7 divide-y divide-rule border-y border-ink/80 text-xs">
