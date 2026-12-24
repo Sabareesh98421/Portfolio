@@ -4,6 +4,7 @@ import { EXPERIENCE, PROJECT_INVENTORY, PROJECTS, TECHNICAL_NOTES } from '../dat
 import {
   buildEngineerSummary,
   buildInquiryMessage,
+  buildMailtoInquiryUrl,
   canonicalizeTechnology,
   computeTechnologyDistributions,
   computeTimelineSpan,
@@ -343,6 +344,22 @@ test('buildInquiryMessage and buildEngineerSummary produce clean updated plain t
       'Interested in learning more about STAR-Backend.',
     ].join('\n'),
   );
+
+  const mailtoUrl = buildMailtoInquiryUrl(
+    'padmanabhansubramanian28@gmail.com',
+    {
+      name: '  Asha Menon ',
+      email: ' asha@example.com ',
+      subject: ' Architecture discussion ',
+      message: '  Interested in learning more about STAR-Backend.  ',
+    },
+    'Project Walkthrough',
+  );
+  assert.ok(mailtoUrl.startsWith('mailto:padmanabhansubramanian28@gmail.com?'));
+  assert.ok(mailtoUrl.includes('subject=Architecture%20discussion'));
+  assert.ok(!mailtoUrl.includes('+'));
+  assert.ok(mailtoUrl.includes('From%3A%20Asha%20Menon%20(asha%40example.com)'));
+  assert.ok(mailtoUrl.includes('Interested%20in%20learning%20more%20about%20STAR-Backend.'));
 
   const summary = buildEngineerSummary();
   assert.ok(summary.includes('13 distinct qualifying projects'));

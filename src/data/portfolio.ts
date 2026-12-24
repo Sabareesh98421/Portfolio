@@ -147,9 +147,10 @@ export const PROFILE = {
     year: '2022',
   },
   contact: {
-    directChannelLabel: 'Direct email shared upon inquiry',
+    email: 'padmanabhansubramanian28@gmail.com',
+    directChannelLabel: 'padmanabhansubramanian28@gmail.com',
     githubNote: 'Private source repositories — walkthroughs available on request',
-    linkedinNote: 'Connect directly via the inquiry composer',
+    linkedinNote: 'Connect directly via the email inquiry form',
     location: 'Bengaluru, India · IST (UTC+5:30)',
     availabilityNote:
       'Open to conversations around AI engineering, system design, application architecture, and reliability-focused roles.',

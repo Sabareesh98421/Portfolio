@@ -9,11 +9,11 @@
 </script>
 
 <script lang="ts">
-  import { ArrowUp, Check, Copy, Printer } from '@lucide/svelte';
+  import { ArrowUp, Check, Copy, Mail, Printer } from '@lucide/svelte';
   import { CONTACT_INTENTS, PROFILE } from '../data/portfolio';
   import {
     buildEngineerSummary,
-    buildInquiryMessage,
+    buildMailtoInquiryUrl,
     type ContactDraft,
     type ContactValidationErrors,
     shouldInterceptLinkClick,
@@ -52,9 +52,18 @@
 
   let selectedIntent = $state<ContactIntentOption['id']>('role');
   let draft = $state<ContactDraft>(loadInitialDraft());
-  let errors = $state<ContactValidationErrors>({});
-  let composedMessage = $state<string | null>(null);
-  let copiedState = $state<'none' | 'summary' | 'message'>('none');
+  let touched = $state<Partial<Record<keyof ContactDraft, boolean>>>({});
+  let hasAttemptedSubmit = $state(false);
+  let submittedMailtoUrl = $state<string | null>(null);
+  let copiedSummary = $state(false);
+
+  const rawErrors = $derived(validateContactDraft(draft));
+  const errors = $derived<ContactValidationErrors>({
+    name: hasAttemptedSubmit || touched.name ? rawErrors.name : undefined,
+    email: hasAttemptedSubmit || touched.email ? rawErrors.email : undefined,
+    subject: hasAttemptedSubmit || touched.subject ? rawErrors.subject : undefined,
+    message: hasAttemptedSubmit || touched.message ? rawErrors.message : undefined,
+  });
 
   $effect(() => {
     const serialized = JSON.stringify({
@@ -74,24 +83,22 @@
     if (!prefillRequest) return;
     selectedIntent = prefillRequest.intentId;
     draft.subject = prefillRequest.subject;
-    errors = { ...errors, subject: undefined };
+    submittedMailtoUrl = null;
   });
 
   const activeIntentOption = $derived(
     CONTACT_INTENTS.find((intent) => intent.id === selectedIntent) ?? CONTACT_INTENTS[0],
   );
 
-  async function handleCopy(text: string, type: 'summary' | 'message') {
+  async function handleCopySummary() {
     try {
-      await navigator.clipboard.writeText(text);
+      await navigator.clipboard.writeText(buildEngineerSummary());
     } catch {
       // Fallback silently when clipboard access is restricted.
     }
-    copiedState = type;
+    copiedSummary = true;
     window.setTimeout(() => {
-      if (copiedState === type) {
-        copiedState = 'none';
-      }
+      copiedSummary = false;
     }, 2200);
   }
 
@@ -101,17 +108,45 @@
     if (!draft.subject.trim() || matchesDefault) {
       draft.subject = intent.defaultSubject;
     }
+    submittedMailtoUrl = null;
+  }
+
+  function markTouched(field: keyof ContactDraft) {
+    touched = { ...touched, [field]: true };
+  }
+
+  function launchMailto(mailtoUrl: string) {
+    const link = document.createElement('a');
+    link.href = mailtoUrl;
+    link.style.display = 'none';
+    document.body.appendChild(link);
+    link.click();
+    link.remove();
   }
 
   function handleSubmit(event: SubmitEvent) {
     event.preventDefault();
+    hasAttemptedSubmit = true;
     const validationErrors = validateContactDraft(draft);
-    errors = validationErrors;
+
     if (Object.keys(validationErrors).length > 0) {
-      composedMessage = null;
+      submittedMailtoUrl = null;
+      const firstInvalidField = (['name', 'email', 'subject', 'message'] as const).find(
+        (field) => Boolean(validationErrors[field]),
+      );
+      if (firstInvalidField) {
+        document.getElementById(`contact-${firstInvalidField}`)?.focus();
+      }
       return;
     }
-    composedMessage = buildInquiryMessage(draft, activeIntentOption.label);
+
+    const mailtoUrl = buildMailtoInquiryUrl(
+      PROFILE.contact.email,
+      draft,
+      activeIntentOption.label,
+    );
+    submittedMailtoUrl = mailtoUrl;
+    launchMailto(mailtoUrl);
   }
 
   function handleClear() {
@@ -119,8 +154,9 @@
     draft.email = '';
     draft.subject = '';
     draft.message = '';
-    errors = {};
-    composedMessage = null;
+    touched = {};
+    hasAttemptedSubmit = false;
+    submittedMailtoUrl = null;
     try {
       window.localStorage.removeItem(DRAFT_STORAGE_KEY);
     } catch {
@@ -171,10 +207,16 @@
 
           <div>
             <dt class="font-mono-label text-[11px] uppercase tracking-[0.08em] text-white/55">
-              Direct Channel
+              Direct Email
             </dt>
-            <dd class="mt-1 text-sm font-medium text-white/90">
-              {PROFILE.contact.directChannelLabel}
+            <dd class="mt-1 text-sm font-medium text-white/95">
+              <a
+                href="mailto:{PROFILE.contact.email}"
+                class="inline-flex items-center gap-2 underline decoration-white/30 underline-offset-4 transition-colors hover:text-vermilion hover:decoration-vermilion focus-visible:outline-2 focus-visible:outline-offset-4 focus-visible:outline-vermilion"
+              >
+                <Mail class="h-3.5 w-3.5 shrink-0 text-vermilion" aria-hidden="true" />
+                <span>{PROFILE.contact.email}</span>
+              </a>
             </dd>
           </div>
 
@@ -190,10 +232,10 @@
           <div class="no-print flex flex-wrap items-center gap-3 pt-2">
             <button
               type="button"
-              onclick={() => handleCopy(buildEngineerSummary(), 'summary')}
+              onclick={handleCopySummary}
               class="inline-flex min-h-[42px] items-center gap-2 border border-white/30 px-4 py-2 text-xs font-semibold text-white hover:border-white hover:bg-white hover:text-ink transition-colors whitespace-nowrap shrink-0 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-vermilion"
             >
-              {#if copiedState === 'summary'}
+              {#if copiedSummary}
                 <Check class="h-3.5 w-3.5" aria-hidden="true" />
                 <span>Summary copied</span>
               {:else}
@@ -218,11 +260,16 @@
       <div class="lg:col-span-7 lg:pl-8">
         <div class="border-t border-white/25 pt-8 lg:border-t-0 lg:border-l lg:border-white/20 lg:pt-0 lg:pl-12">
           <h3 class="font-display text-xl font-extrabold tracking-[-0.02em] text-white">
-            Draft an inquiry
+            Send an email inquiry
           </h3>
           <p class="mt-1.5 text-sm text-white/70">
-            Choose a topic and format a clean message ready to copy into email or LinkedIn. Your
-            draft is saved locally in this browser.
+            Choose a topic and compose your note — submitting opens your email app addressed to{' '}
+            <a
+              href="mailto:{PROFILE.contact.email}"
+              class="text-white underline decoration-white/35 underline-offset-4 hover:text-vermilion"
+            >
+              {PROFILE.contact.email}
+            </a>.
           </p>
 
           <div role="group" aria-label="Inquiry topic" class="mt-6 flex flex-wrap gap-1.5">
@@ -253,13 +300,16 @@
                   id="contact-name"
                   type="text"
                   bind:value={draft.name}
+                  onblur={() => markTouched('name')}
                   aria-invalid={Boolean(errors.name)}
                   aria-describedby={errors.name ? 'contact-name-error' : undefined}
                   placeholder="Your name"
-                  class="swiss-input mt-1"
+                  class="swiss-input mt-1 {errors.name ? '!border-b-[#FCA5A5]' : ''}"
                 />
                 {#if errors.name}
-                  <p id="contact-name-error" class="mt-1.5 text-xs text-[#FCA5A5]">{errors.name}</p>
+                  <p id="contact-name-error" role="alert" class="mt-1.5 text-xs text-[#FCA5A5]">
+                    {errors.name}
+                  </p>
                 {/if}
               </div>
 
@@ -274,13 +324,14 @@
                   id="contact-email"
                   type="email"
                   bind:value={draft.email}
+                  onblur={() => markTouched('email')}
                   aria-invalid={Boolean(errors.email)}
                   aria-describedby={errors.email ? 'contact-email-error' : undefined}
                   placeholder="you@company.com"
-                  class="swiss-input mt-1"
+                  class="swiss-input mt-1 {errors.email ? '!border-b-[#FCA5A5]' : ''}"
                 />
                 {#if errors.email}
-                  <p id="contact-email-error" class="mt-1.5 text-xs text-[#FCA5A5]">
+                  <p id="contact-email-error" role="alert" class="mt-1.5 text-xs text-[#FCA5A5]">
                     {errors.email}
                   </p>
                 {/if}
@@ -298,13 +349,14 @@
                 id="contact-subject"
                 type="text"
                 bind:value={draft.subject}
+                onblur={() => markTouched('subject')}
                 aria-invalid={Boolean(errors.subject)}
                 aria-describedby={errors.subject ? 'contact-subject-error' : undefined}
                 placeholder="Role, walkthrough, or technical question"
-                class="swiss-input mt-1"
+                class="swiss-input mt-1 {errors.subject ? '!border-b-[#FCA5A5]' : ''}"
               />
               {#if errors.subject}
-                <p id="contact-subject-error" class="mt-1.5 text-xs text-[#FCA5A5]">
+                <p id="contact-subject-error" role="alert" class="mt-1.5 text-xs text-[#FCA5A5]">
                   {errors.subject}
                 </p>
               {/if}
@@ -321,13 +373,14 @@
                 id="contact-message"
                 rows="4"
                 bind:value={draft.message}
+                onblur={() => markTouched('message')}
                 aria-invalid={Boolean(errors.message)}
                 aria-describedby={errors.message ? 'contact-message-error' : undefined}
                 placeholder="Share a brief outline of what you would like to discuss."
-                class="swiss-input mt-1 resize-y"
+                class="swiss-input mt-1 resize-y {errors.message ? '!border-b-[#FCA5A5]' : ''}"
               ></textarea>
               {#if errors.message}
-                <p id="contact-message-error" class="mt-1.5 text-xs text-[#FCA5A5]">
+                <p id="contact-message-error" role="alert" class="mt-1.5 text-xs text-[#FCA5A5]">
                   {errors.message}
                 </p>
               {/if}
@@ -336,11 +389,12 @@
             <div class="flex flex-wrap items-center gap-5 pt-2">
               <button
                 type="submit"
-                class="inline-flex min-h-[46px] items-center justify-center bg-vermilion px-7 py-3 text-sm font-semibold text-white transition-colors hover:bg-vermilion-dark focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-white"
+                class="inline-flex min-h-[46px] items-center justify-center gap-2 bg-vermilion px-7 py-3 text-sm font-semibold text-white transition-colors hover:bg-vermilion-dark focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-white"
               >
-                Prepare message
+                <Mail class="h-4 w-4" aria-hidden="true" />
+                <span>Send via email</span>
               </button>
-              {#if draft.name || draft.email || draft.subject || draft.message || composedMessage}
+              {#if draft.name || draft.email || draft.subject || draft.message || hasAttemptedSubmit || submittedMailtoUrl}
                 <button
                   type="button"
                   onclick={handleClear}
@@ -352,27 +406,25 @@
             </div>
           </form>
 
-          {#if composedMessage}
+          {#if submittedMailtoUrl}
             <div role="status" class="mt-8 border-l-2 border-vermilion bg-white/[0.04] p-5">
-              <div class="flex flex-wrap items-center justify-between gap-2">
-                <p class="font-mono-label text-xs uppercase tracking-[0.08em] text-white">
-                  Message ready to copy
-                </p>
-                <button
-                  type="button"
-                  onclick={() => handleCopy(composedMessage!, 'message')}
-                  class="inline-flex min-h-[34px] items-center gap-1.5 bg-white px-3.5 py-1 text-xs font-semibold text-ink hover:bg-paper transition-colors"
+              <div class="flex flex-wrap items-center justify-between gap-3">
+                <div>
+                  <p class="font-mono-label text-xs uppercase tracking-[0.08em] text-white">
+                    Email draft opened
+                  </p>
+                  <p class="mt-1 text-xs text-white/75">
+                    Addressed to {PROFILE.contact.email}. If your email client did not open automatically, use the link below.
+                  </p>
+                </div>
+                <a
+                  href={submittedMailtoUrl}
+                  class="inline-flex min-h-[36px] items-center gap-2 bg-white px-4 py-1.5 text-xs font-semibold text-ink hover:bg-paper transition-colors whitespace-nowrap shrink-0"
                 >
-                  {#if copiedState === 'message'}
-                    <Check class="h-3.5 w-3.5" aria-hidden="true" />
-                    <span>Copied to clipboard</span>
-                  {:else}
-                    <Copy class="h-3.5 w-3.5" aria-hidden="true" />
-                    <span>Copy message</span>
-                  {/if}
-                </button>
+                  <Mail class="h-3.5 w-3.5" aria-hidden="true" />
+                  <span>Open email client</span>
+                </a>
               </div>
-              <pre class="mt-3 overflow-x-auto whitespace-pre-wrap font-mono-label text-xs leading-relaxed text-white/85">{composedMessage}</pre>
             </div>
           {/if}
         </div>

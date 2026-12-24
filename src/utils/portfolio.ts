@@ -664,6 +664,25 @@ export function buildInquiryMessage(draft: ContactDraft, intentLabel?: string): 
   return lines.join('\n');
 }
 
+export function buildMailtoInquiryUrl(
+  recipientEmail: string,
+  draft: ContactDraft,
+  intentLabel?: string,
+): string {
+  const subjectText = draft.subject.trim();
+  const bodyLines = [
+    intentLabel ? `Topic: ${intentLabel}` : null,
+    `From: ${draft.name.trim()} (${draft.email.trim()})`,
+    '',
+    draft.message.trim(),
+  ].filter((line): line is string => line !== null);
+
+  const encodedSubject = encodeURIComponent(subjectText);
+  const encodedBody = encodeURIComponent(bodyLines.join('\r\n'));
+
+  return `mailto:${recipientEmail.trim()}?subject=${encodedSubject}&body=${encodedBody}`;
+}
+
 export function buildEngineerSummary(): string {
   const employmentRoles = EXPERIENCE.filter((entry) => entry.track !== 'study');
   const projectLines = PROJECTS.map(
