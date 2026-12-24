@@ -10,7 +10,7 @@
     type ProjectInventoryStatus,
   } from '../data/portfolio';
   import { handleTabListKeyDown } from '../utils/keyboard';
-  import { filterInventoryBySkill } from '../utils/portfolio';
+  import { filterInventoryBySkill, isSafeExternalUrl } from '../utils/portfolio';
   import ArchitectureDiagram from './ArchitectureDiagram.svelte';
 
   interface Props {
@@ -247,11 +247,11 @@
                     <span>Inspect Case Study</span>
                     <ArrowUpRight class="h-4 w-4" aria-hidden="true" />
                   </button>
-                  {#if project.repository.configuredUrl}
+                  {#if isSafeExternalUrl(project.repository.configuredUrl)}
                     <a
                       href={project.repository.configuredUrl}
                       target="_blank"
-                      rel="noreferrer"
+                      rel="noopener noreferrer"
                       class="editorial-link inline-flex min-h-[44px] items-center text-sm font-semibold text-ink hover:text-vermilion transition-colors whitespace-nowrap shrink-0"
                     >
                       View repository

@@ -22,9 +22,18 @@
   import {
     filterProjects,
     parsePortfolioLocation,
+    resolveActiveSectionAtScroll,
     serializePortfolioUrl,
     type PortfolioSectionRoute,
   } from './utils/portfolio';
+
+  const TRACKED_SECTIONS: PortfolioSectionRoute[] = [
+    'projects',
+    'experience',
+    'capabilities',
+    'writing',
+    'contact',
+  ];
 
   function scrollToSection(section: PortfolioSectionRoute, behavior: ScrollBehavior = 'smooth') {
     if (section === 'home') {
@@ -46,7 +55,25 @@
         )
       : null;
 
-  let activeSection = $state<PortfolioSectionRoute>(initialRoute?.section ?? 'home');
+  const isBrowserReload =
+    typeof window !== 'undefined' &&
+    (window.performance?.getEntriesByType?.('navigation')[0] as PerformanceNavigationTiming | undefined)
+      ?.type === 'reload';
+
+  const resetContactOnReload =
+    Boolean(isBrowserReload) &&
+    initialRoute?.section === 'contact' &&
+    !initialRoute.project &&
+    !initialRoute.note;
+
+  let suppressScrollSpyUntil = 0;
+  function suppressScrollSpy(durationMs = 900) {
+    suppressScrollSpyUntil = Date.now() + durationMs;
+  }
+
+  let activeSection = $state<PortfolioSectionRoute>(
+    resetContactOnReload ? 'home' : (initialRoute?.section ?? 'home'),
+  );
   let selectedCategory = $state<ProjectCategory>(initialRoute?.category ?? 'all');
   let selectedTrack = $state<ExperienceTrack>(initialRoute?.track ?? 'all');
   let activeCapability = $state<string | null>(initialRoute?.skill ?? null);
@@ -65,12 +92,57 @@
 
   const visibleProjects = $derived(filterProjects(PROJECTS, selectedCategory, activeCapability));
 
-  // Scroll to deep-linked section once after mount & listen for browser back/forward history.
+  // Scroll to deep-linked section once after mount, sync URL on manual scroll, & handle back/forward history.
   onMount(() => {
     let scrollTimer: number | undefined;
-    if (initialRoute && initialRoute.section !== 'home') {
-      scrollTimer = window.setTimeout(() => scrollToSection(initialRoute.section, 'auto'), 0);
+    let rafId = 0;
+
+    if (resetContactOnReload) {
+      if ('scrollRestoration' in window.history) {
+        window.history.scrollRestoration = 'manual';
+      }
+      suppressScrollSpy(500);
+      window.scrollTo({ top: 0, behavior: 'instant' });
+      scrollTimer = window.setTimeout(() => {
+        window.scrollTo({ top: 0, behavior: 'instant' });
+      }, 0);
+    } else if (initialRoute && initialRoute.section !== 'home') {
+      suppressScrollSpy(500);
+      scrollTimer = window.setTimeout(() => scrollToSection(initialRoute.section, 'instant'), 0);
     }
+
+    const syncSectionFromScroll = () => {
+      if (Date.now() < suppressScrollSpyUntil || activeProject || activeNote) {
+        return;
+      }
+      const sections = TRACKED_SECTIONS.map((section) => {
+        const element = document.getElementById(section);
+        if (!element) return null;
+        return {
+          section,
+          top: element.getBoundingClientRect().top + window.scrollY,
+        };
+      }).filter((entry): entry is { section: PortfolioSectionRoute; top: number } => entry !== null);
+
+      const matched = resolveActiveSectionAtScroll(
+        window.scrollY,
+        window.innerHeight,
+        document.documentElement.scrollHeight,
+        sections,
+      );
+      if (matched !== activeSection) {
+        activeSection = matched;
+      }
+    };
+
+    const handleScroll = () => {
+      cancelAnimationFrame(rafId);
+      rafId = requestAnimationFrame(syncSectionFromScroll);
+    };
+
+    const cancelScrollSpySuppression = () => {
+      suppressScrollSpyUntil = 0;
+    };
 
     const handlePopState = () => {
       const parsed = parsePortfolioLocation(
@@ -91,15 +163,23 @@
         : null;
 
       if (!parsed.project && !parsed.note) {
+        suppressScrollSpy();
         scrollToSection(parsed.section, 'smooth');
       }
     };
 
+    window.addEventListener('scroll', handleScroll, { passive: true });
+    window.addEventListener('wheel', cancelScrollSpySuppression, { passive: true });
+    window.addEventListener('touchstart', cancelScrollSpySuppression, { passive: true });
     window.addEventListener('popstate', handlePopState);
     return () => {
+      cancelAnimationFrame(rafId);
       if (scrollTimer !== undefined) {
         window.clearTimeout(scrollTimer);
       }
+      window.removeEventListener('scroll', handleScroll);
+      window.removeEventListener('wheel', cancelScrollSpySuppression);
+      window.removeEventListener('touchstart', cancelScrollSpySuppression);
       window.removeEventListener('popstate', handlePopState);
     };
   });
@@ -149,6 +229,7 @@
     }
 
     if (!targetProject && !targetNote) {
+      suppressScrollSpy();
       scrollToSection(parsed.section, 'smooth');
     }
   }
@@ -187,6 +268,7 @@
     }
     if (nextSkill) {
       activeSection = targetSection;
+      suppressScrollSpy();
       scrollToSection(targetSection, 'smooth');
     }
   }
@@ -206,6 +288,7 @@
       subject: `Walkthrough request — ${project.title}`,
       nonce: Date.now(),
     };
+    suppressScrollSpy();
     window.setTimeout(() => {
       scrollToSection('contact', 'smooth');
     }, 60);
@@ -217,6 +300,7 @@
     if (main) {
       main.setAttribute('tabindex', '-1');
       main.focus({ preventScroll: true });
+      suppressScrollSpy();
       main.scrollIntoView({ behavior: 'smooth', block: 'start' });
     }
   }

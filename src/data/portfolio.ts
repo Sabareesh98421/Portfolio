@@ -125,8 +125,8 @@ export interface PhilosophyPrinciple {
 
 export const HERO_MEDIA = {
   portrait: '/assets/images/padmanabhan_cutout.png',
-  workspaceStudy: '/src/assets/images/editorial_workspace_study_1797940834324.jpg',
-  architectureForms: '/src/assets/images/editorial_architecture_forms_1797940835274.jpg',
+  workspaceStudy: '/assets/aistudio/Photo_from_2026-07-02_09-25-15.176275_faebc539.jpeg',
+  architectureForms: '/src/assets/images/code_editor_closeup_1798030071109.jpg',
 } as const;
 
 export const PROFILE = {
@@ -139,8 +139,6 @@ export const PROFILE = {
     'I enjoy understanding complex problems, questioning architectural decisions and building reliable software systems.',
   introduction:
     'My work sits between full-stack engineering and software reliability, with hands-on exploration in Rust, AI orchestration, and systems design.',
-  philosophyLead:
-    'Software fails most often at its boundaries — between models and reviewers, between UI state and persistence, between concurrent workers and the caller expecting predictable order.',
   philosophyBody:
     'My approach starts with decomposing a problem until its invariants are visible. Rather than layering abstractions prematurely, I prefer clear separation between interfaces, orchestration logic, and storage transactions so each piece can be reasoned about, tested independently, and replaced without cascading rewrites.',
   education: {

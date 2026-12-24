@@ -87,14 +87,14 @@
             {#if !imageFailed}
               <img
                 src={HERO_MEDIA.architectureForms}
-                alt="High-contrast monochrome architectural photograph of interlocking concrete structural planes"
+                alt="Monochrome close-up photograph of a software developer typing on a mechanical keyboard in front of a laptop displaying split code editor panes"
                 referrerpolicy="no-referrer"
                 onerror={() => (imageFailed = true)}
                 class="editorial-photo h-full min-h-[250px] w-full object-cover"
               />
             {:else}
               <div class="flex h-full min-h-[250px] w-full items-center justify-center bg-paper p-6 text-sm text-graphite">
-                Structural Architecture Study
+                Code Editor &amp; Mechanical Keyboard
               </div>
             {/if}
           </div>

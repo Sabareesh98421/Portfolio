@@ -14,8 +14,10 @@ import {
   filterNotesByTopic,
   filterProjects,
   getSkillClassifications,
+  isSafeExternalUrl,
   parsePortfolioLocation,
   parsePortfolioUrlState,
+  resolveActiveSectionAtScroll,
   serializePortfolioUrl,
   serializePortfolioUrlState,
   slugifyUrlToken,
@@ -349,4 +351,36 @@ test('buildInquiryMessage and buildEngineerSummary produce clean updated plain t
   assert.ok(summary.includes('STAR-Backend'));
   assert.ok(summary.includes('Zipydo Technologies'));
   assert.ok(!summary.includes('Independent Technical Study'));
+});
+
+test('isSafeExternalUrl allows only http(s) URLs and blocks unsafe schemes', () => {
+  assert.equal(isSafeExternalUrl('https://github.com/example/repo'), true);
+  assert.equal(isSafeExternalUrl('http://example.com/repo'), true);
+  assert.equal(isSafeExternalUrl('javascript:alert(1)'), false);
+  assert.equal(isSafeExternalUrl('JAVASCRIPT:alert(1)'), false);
+  assert.equal(isSafeExternalUrl('data:text/html,<script>alert(1)</script>'), false);
+  assert.equal(isSafeExternalUrl('vbscript:msgbox(1)'), false);
+  assert.equal(isSafeExternalUrl('//evil.example/path'), false);
+  assert.equal(isSafeExternalUrl('not-a-url'), false);
+  assert.equal(isSafeExternalUrl(''), false);
+  assert.equal(isSafeExternalUrl(null), false);
+});
+
+test('resolveActiveSectionAtScroll tracks top hero, middle sections, and bottom contact footer', () => {
+  const sections = [
+    { section: 'projects' as const, top: 1400 },
+    { section: 'experience' as const, top: 3200 },
+    { section: 'capabilities' as const, top: 4400 },
+    { section: 'writing' as const, top: 5300 },
+    { section: 'contact' as const, top: 6100 },
+  ];
+
+  assert.equal(resolveActiveSectionAtScroll(0, 900, 6800, sections), 'home');
+  assert.equal(resolveActiveSectionAtScroll(35, 900, 6800, sections), 'home');
+  assert.equal(resolveActiveSectionAtScroll(800, 900, 6800, sections), 'home');
+  assert.equal(resolveActiveSectionAtScroll(1250, 900, 6800, sections), 'projects');
+  assert.equal(resolveActiveSectionAtScroll(3100, 900, 6800, sections), 'experience');
+  assert.equal(resolveActiveSectionAtScroll(4300, 900, 6800, sections), 'capabilities');
+  assert.equal(resolveActiveSectionAtScroll(5200, 900, 6800, sections), 'writing');
+  assert.equal(resolveActiveSectionAtScroll(5890, 900, 6800, sections), 'contact');
 });

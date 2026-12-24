@@ -41,15 +41,15 @@
             <div class="overflow-hidden">
               <img
                 src={HERO_MEDIA.workspaceStudy}
-                alt="Monochrome architectural desk study with ruler, technical pen on grid paper, and minimalist keyboard"
+                alt="Workspace portrait of Padmanabhan S at his office desk"
                 referrerpolicy="no-referrer"
                 onerror={() => (imageFailed = true)}
-                class="editorial-photo aspect-[4/3] w-full object-cover"
+                class="editorial-photo aspect-[4/3] w-full object-cover object-[70%_top]"
               />
             </div>
           {:else}
             <div class="flex aspect-[4/3] w-full items-center justify-center bg-paper p-6 text-sm text-graphite">
-              Architectural Drafting Study
+              Padmanabhan S Workspace
             </div>
           {/if}
           <figcaption class="flex items-center justify-between gap-3 border-t border-rule px-4 py-3 font-mono-label text-[11px] text-graphite">
@@ -62,11 +62,8 @@
       <!-- Right Prose & Numbered Principles -->
       <div class="flex flex-col justify-between lg:col-span-7 lg:pt-2">
         <div class="max-w-[64ch] space-y-6">
-          <p class="font-display text-xl font-bold leading-[1.36] tracking-[-0.018em] text-ink md:text-[1.65rem]">
-            {PROFILE.philosophyLead}
-          </p>
           <div class="h-[1px] w-12 bg-vermilion" aria-hidden="true"></div>
-          <p class="text-[15.5px] leading-[1.78] text-graphite">
+          <p class="text-[17px] leading-[1.78] text-ink md:text-[1.22rem] md:leading-[1.68]">
             {PROFILE.philosophyBody}
           </p>
         </div>

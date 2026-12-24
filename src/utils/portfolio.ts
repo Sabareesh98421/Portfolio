@@ -168,6 +168,55 @@ export function shouldInterceptLinkClick(event: {
   );
 }
 
+export interface SectionBounds {
+  section: PortfolioSectionRoute;
+  top: number;
+}
+
+/**
+ * Resolves which portfolio section corresponds to the current scroll position.
+ * Falls back to 'home' above the first tracked section and 'contact' near the bottom of the page.
+ */
+export function resolveActiveSectionAtScroll(
+  scrollTop: number,
+  viewportHeight: number,
+  documentHeight: number,
+  sections: SectionBounds[],
+  probeOffset = 180,
+): PortfolioSectionRoute {
+  if (scrollTop <= 40) return 'home';
+
+  const maxScroll = Math.max(0, documentHeight - viewportHeight);
+  if (maxScroll > 0 && scrollTop >= maxScroll - 24) {
+    const hasContact = sections.some((entry) => entry.section === 'contact');
+    if (hasContact) return 'contact';
+  }
+
+  const probeY = scrollTop + probeOffset;
+  let matched: PortfolioSectionRoute = 'home';
+  for (const entry of sections) {
+    if (probeY >= entry.top) {
+      matched = entry.section;
+    }
+  }
+  return matched;
+}
+
+/**
+ * Allows only explicit http: and https: URLs for external links to block javascript:/data: schemes.
+ */
+export function isSafeExternalUrl(rawUrl: string | null | undefined): rawUrl is string {
+  if (!rawUrl || typeof rawUrl !== 'string') return false;
+  const trimmed = rawUrl.trim();
+  if (!trimmed) return false;
+  try {
+    const parsed = new URL(trimmed);
+    return parsed.protocol === 'https:' || parsed.protocol === 'http:';
+  } catch {
+    return false;
+  }
+}
+
 const CANONICAL_TECHNOLOGY_MAP: Record<string, string> = {
   'angular 18': 'Angular',
   'angular 19': 'Angular',
